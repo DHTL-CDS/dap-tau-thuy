@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Trường Đại học Thủy lợi</title><meta name="robots" content="noindex,nofollow,noarchive"><meta name="theme-color" content="#050b18"><link rel="icon" href="logo.png">
+<link rel="stylesheet" href="chu.css" media="print" onload="this.media='all'">
+<style>
+*{box-sizing:border-box;margin:0}html,body{height:100%}body{background:#050b18 radial-gradient(120% 90% at 50% 0,#11315f 0,#081a38 42%,#050b18 78%) fixed;color:#fff;font:400 18px/1.5 "Be Vietnam Pro","Segoe UI",Arial,sans-serif;display:grid;place-items:center;padding:24px;min-height:100%;-webkit-font-smoothing:antialiased}
+main{width:min(100%,440px);display:grid;gap:22px;text-align:center}header{display:grid;gap:22px;justify-items:center}header img{width:112px;height:112px}section{display:grid;gap:12px}
+h1{font:700 38px/1.08 "Barlow Condensed","Arial Narrow","Segoe UI",sans-serif;text-wrap:balance}header p{color:#c9daf0;text-wrap:balance}
+form{width:100%;display:grid;gap:18px;text-align:left}label{display:grid;gap:7px;font-weight:600}
+input:not([type=checkbox]){font:inherit;font-weight:400;width:100%;height:54px;padding:0 16px;color:#fff;background:rgba(255,255,255,.07);border:1.5px solid rgba(160,200,250,.42);border-radius:10px;outline:none;transition:border-color .2s,background .2s}input:not([type=checkbox]):focus{border-color:#ffd25c;background:rgba(255,255,255,.11)}
+.mk{position:relative;display:block}.mk input{padding-right:78px}.mk button{position:absolute;right:6px;top:7px;height:40px;padding:0 13px;font-family:inherit;font-weight:600;font-size:16px;line-height:1;color:#c9daf0;background:none;border:0;border-radius:8px;cursor:pointer}.mk button:hover,.mk button:focus-visible{color:#fff;background:rgba(255,255,255,.12);outline:none}
+.giu{display:flex;align-items:center;gap:11px;font-weight:400;cursor:pointer}.giu input{width:21px;height:21px;accent-color:#ffd25c;flex:none}
+#vao{font:700 22px/1 "Barlow Condensed","Arial Narrow","Segoe UI",sans-serif;height:56px;border:0;border-radius:10px;background:#ffd25c;color:#06142a;cursor:pointer;transition:background .2s}#vao:hover,#vao:focus-visible{background:#ffe08a;outline:2px solid #fff;outline-offset:3px}#vao[disabled]{opacity:.65;cursor:default}
+#bao{min-height:27px;font-weight:600;color:#ffb38a;text-align:center;text-wrap:balance}#bao.on{color:#c9daf0;font-weight:400}
+footer{font-size:14.5px;line-height:1.5;color:#a9bfdc;text-wrap:balance}
+body.mo form,body.mo header p{display:none}
+@media (max-height:760px){main,header{gap:14px}header img{width:84px;height:84px}h1{font-size:32px}form{gap:13px}}
+/* cửa sổ rộng và thấp: chia hai cột để ô nhập, nút và dòng báo lỗi cùng nằm trong màn hình */
+@media (max-height:680px) and (min-width:760px){main{width:min(100%,800px);grid-template-columns:5fr 7fr;gap:20px 56px;align-items:center}body.mo main{grid-template-columns:1fr}header{gap:18px}header img{width:112px;height:112px}h1{font-size:38px}#bao{min-height:54px;display:grid;align-items:end}footer{grid-column:1/-1}}
+</style></head><body>
+<main><header><img src="logo.png" alt=""><h1>Trường Đại&nbsp;học Thủy&nbsp;lợi</h1><p>Trang trình chiếu dành cho người được cấp tài khoản</p></header>
+<section><div id="bao" role="status"></div><form id="f" autocomplete="on"><label>Tài khoản<input id="tk" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
+<label>Mật khẩu<span class="mk"><input id="mk" name="password" type="password" autocomplete="current-password" autocapitalize="characters" spellcheck="false" required><button type="button" id="hien" aria-label="Hiện mật khẩu">Hiện</button></span></label>
+<label class="giu"><input type="checkbox" id="giu">Giữ đăng nhập trên máy này</label><button id="vao">Mở trang</button></form></section>
+<footer>© Trường Đại học Thủy lợi 2026<br>Không sao chép hoặc chuyển cho người khác khi chưa được Trường đồng ý</footer></main>
+<script>
+/* Đưa tài khoản và mật khẩu người dùng gõ về một dạng chung. Dùng ở hai nơi: lúc khóa web (khoa_web.js) và trang đăng nhập (dang_nhap.html).
+   tk: bỏ dấu, dấu cách, chữ hoa. mk: viết hoa, bỏ dấu cách và gạch nối.
+   ds: các cặp [tài khoản, mật khẩu] cần thử cho một lần gõ, đúng như đã gõ thì đứng đầu. Các cặp sau dành cho hai lỗi hay gặp:
+   - thiếu hoặc thừa cách xưng hô (thầy, anh, chị, cô...) ở đầu tài khoản;
+   - bộ gõ tiếng Việt đang bật nên mật khẩu bị đổi, ví dụ gõ AF thành À: suy ngược ra các phím đã bấm, theo kiểu gõ Telex rồi kiểu gõ VNI. */
+const CHUAN=(()=>{const NOI=/[\s\-\u2010-\u2015]+/g,
+tk=s=>s.normalize('NFKD').replace(/\p{M}/gu,'').replace(/đ/gi,'d').toLowerCase().replace(/[^a-z0-9]/g,'').replace(/^taikhoan(?=.)/,''),mk=s=>s.normalize('NFKC').toUpperCase().replace(NOI,'');
+/* dấu của chữ và phím gõ ra dấu đó: [Telex, VNI]; dấu mũ kiểu Telex là gõ lại chính chữ ấy */
+const PHIM={'\u0302':['','6'],'\u0306':['W','8'],'\u031b':['W','7'],'\u0301':['S','1'],'\u0300':['F','2'],'\u0309':['R','3'],'\u0303':['X','4'],'\u0323':['J','5']};
+/* một nhóm chữ liền nhau: phím dấu có thể bấm ngay sau nguyên âm hoặc sau các chữ cái đứng tiếp theo nó. ra: các cách gõ, cho: các phím dấu chưa đặt */
+function nhom(s,k){let L=[{ra:'',cho:[]}];const them=(x,c)=>({ra:x.ra+c,cho:x.cho});
+  const dat=x=>{const o=[x];for(let y=x;y.cho.length;)o.push(y={ra:y.ra+y.cho[0],cho:y.cho.slice(1)});return o};
+  for(const c of s.normalize('NFC')){const [g,...d]=c.normalize('NFD'),ph=d.map(x=>PHIM[x]?.[k]||(x==='\u0302'?g:'')).filter(Boolean);
+    if(!/\p{L}/u.test(c)){L=L.flatMap(dat).filter(x=>!x.cho.length).map(x=>them(x,c));continue}
+    L=L.flatMap(dat).flatMap(x=>g==='Đ'?[them(x,k?'D9':'DD')]:[{ra:x.ra+g,cho:[...x.cho,...ph]},...(g==='U'&&d[0]==='\u031b'&&!k&&d.length<2?[them(x,'W')]:[])]).slice(0,200)}
+  return[...new Set(L.flatMap(dat).filter(x=>!x.cho.length).map(x=>x.ra))]}
+function dsMk(s){const u=s.normalize('NFKC').toUpperCase(),o=[mk(s)],m=/[0-9A-Z]{4}(?:-[0-9A-Z]{4}){2}/.exec(u);if(m)o.push(mk(m[0]));
+  if(/[^\x00-\x7f]/.test(o[0])&&u.length<40)for(const k of[0,1]){let L=[''];for(const g of u.split(NOI))L=L.flatMap(a=>nhom(g,k).map(b=>a+b)).slice(0,400);o.push(...L.filter(x=>x.length===12).slice(0,12))}
+  return[...new Set(o)].filter(Boolean)}
+function ds(a,b){const t=tk(a),x=/^(thay|anh|chi|co|bac|chu|ong|ba|em)(?=..)/.exec(t),T=[t,...(x?[t.slice(x[0].length)]:['thay','anh','chi','co','bac'].map(y=>y+t))];return dsMk(b).flatMap(m=>T.map(x=>[x,m]))}
+return{tk,mk,ds}})();
+(()=>{const $=s=>document.querySelector(s),bao=(t,on)=>{$('#bao').textContent=t;$('#bao').className=on?'on':''},GOC=new URL('./',location).href,BAN='7d215efc';
+const chu=s=>new TextEncoder().encode(s),b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const kho=()=>new Promise((ok,no)=>{const q=indexedDB.open('xem_dap',1);q.onupgradeneeded=()=>q.result.createObjectStore('k');q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});
+const viec=async(che,f)=>{const d=await kho();try{return await new Promise((ok,no)=>{const t=d.transaction('k',che),q=f(t.objectStore('k'));t.oncomplete=()=>ok(q.result);t.onerror=()=>no(t.error)})}finally{d.close()}};
+const duoc=isSecureContext&&'serviceWorker'in navigator&&window.indexedDB&&crypto.subtle&&window.DecompressionStream;
+/* báo cho phần mở khóa biết chìa vừa đổi; phần mở khóa trả lời số bản của nó */
+const baoMoi=r=>new Promise(ok=>{const s=r&&r.active;if(!s)return ok(0);const m=new MessageChannel();m.port1.onmessage=e=>ok(e.data);s.postMessage('moi',[m.port2]);setTimeout(()=>ok(0),1500)});
+/* phần mở khóa có bản mới thì chờ nó thay xong (tối đa 5 giây) rồi mới vào trang */
+const san=async()=>{const r=await navigator.serviceWorker.register('sw.js',{updateViaCache:'none'});if(r.active)await Promise.race([r.update().catch(()=>0),new Promise(ok=>setTimeout(ok,3000))]);const m=r.installing||r.waiting;if(m&&r.active)await new Promise(ok=>{const x=()=>/activated|redundant/.test(m.state)&&ok();m.addEventListener('statechange',x);x();setTimeout(ok,5000)});return navigator.serviceWorker.ready};
+/* link được mở thêm ở một thẻ khác trong lúc đang chiếu: vào thẳng, không đụng tới thẻ đang chiếu */
+const dangMo=async()=>{const r=await navigator.serviceWorker.getRegistration();if(!r||!r.active)return false;return new Promise(ok=>{const m=new MessageChannel();m.port1.onmessage=e=>ok(e.data>0);r.active.postMessage('dangmo',[m.port2]);setTimeout(()=>ok(false),1500)})};
+/* phần mở khóa của bản cũ còn chạy thì gỡ đi rồi tải lại trang một lần */
+const mo=async()=>{document.body.classList.add('mo');bao('Đang mở…',1);const r=await san(),b=await baoMoi(r);if(b!==1&&!sessionStorage.getItem('dap_go')){sessionStorage.setItem('dap_go','1');await r.unregister();location.reload();return}sessionStorage.removeItem('dap_go');location.replace(GOC+'xem/'+location.hash)};
+/* trình duyệt và mạng có thể còn giữ trang đăng nhập cũ một lúc sau khi web đổi bản. khoa.json luôn hỏi thẳng máy chủ và ghi số bản của trang đăng nhập đang dùng: khác thì mở lại trang bằng một địa chỉ mới, chỉ một lần */
+let hoi=0;const docKhoa=async()=>{const r=await fetch('khoa.json?'+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error('tải '+r.status);const j=await r.json();hoi=Date.now();if(j.v&&j.v!==BAN&&location.search!=='?'+j.v){sessionStorage.setItem('dap_tk',$('#tk').value);location.replace(GOC+'?'+j.v+location.hash);await new Promise(()=>0)}return j};
+$('#hien').onclick=()=>{const m=$('#mk'),h=m.type==='password';m.type=h?'text':'password';$('#hien').textContent=h?'Ẩn':'Hiện';m.focus()};
+$('#f').onsubmit=async ev=>{ev.preventDefault();if(!duoc)return;const nut=$('#vao'),cap=CHUAN.ds($('#tk').value,$('#mk').value);if(!cap[0]?.[0])return bao('Hãy nhập đủ tài khoản và mật khẩu');nut.disabled=true;bao('Đang kiểm tra…',1);
+  try{let j;try{j=await docKhoa()}catch(e){return bao('Chưa kết nối được mạng. Hãy thử lại.')}
+    const B=(j.b||[]).map(b64),thu=async([tk,mk])=>{const muoi=await crypto.subtle.digest('SHA-256',chu(j.s+'|'+tk)),g=await crypto.subtle.importKey('raw',chu(mk),'PBKDF2',false,['deriveKey']),k=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:muoi,iterations:j.n},g,{name:'AES-GCM',length:256},false,['decrypt']);
+      for(const b of B)try{await crypto.subtle.decrypt({name:'AES-GCM',iv:b.subarray(0,12)},k,b.subarray(12));return k}catch(e){}};
+    /* thử đúng như đã gõ trước, sau đó mới tới các cặp suy ra, bốn cặp một lượt */
+    let k=await thu(cap[0]);for(let i=1;!k&&i<cap.length;i+=4)k=(await Promise.all(cap.slice(i,i+4).map(thu))).find(Boolean);
+    if(!k)return bao('Tài khoản hoặc mật khẩu chưa đúng. Bấm Hiện để xem lại mật khẩu vừa gõ.');
+    const giu=$('#giu').checked;await viec('readwrite',s=>s.put({kk:k,het:Date.now()+(giu?60*864e5:16*36e5)},'c'));
+    sessionStorage.setItem('dap_phien','1');giu?localStorage.setItem('dap_giu','1'):localStorage.removeItem('dap_giu');await mo()}
+  catch(e){document.body.classList.remove('mo');bao('Trình duyệt đang chặn việc lưu tạm trên máy. Hãy tắt chế độ ẩn danh hoặc mở bằng Chrome, Edge.')}finally{nut.disabled=false}};
+(async()=>{if(!duoc){$('#vao').disabled=true;return bao(/Zalo|FBA[NV]|Line\//i.test(navigator.userAgent)?'Hãy bấm dấu ba chấm ở góc trên rồi chọn mở bằng trình duyệt':'Hãy mở trang này bằng Chrome, Edge hoặc Safari bản mới')}
+  try{const c=await viec('readonly',s=>s.get('c')),ra=sessionStorage.getItem('dap_thoat');sessionStorage.removeItem('dap_thoat');if(c&&c.kk&&c.het>Date.now()&&!ra){if(!localStorage.getItem('dap_giu')&&!sessionStorage.getItem('dap_phien')&&await dangMo())sessionStorage.setItem('dap_phien','1');if(localStorage.getItem('dap_giu')||sessionStorage.getItem('dap_phien'))return await mo()}if(c){await viec('readwrite',s=>s.delete('c'));const r=await navigator.serviceWorker.getRegistration();if(r)baoMoi(r)}san().catch(()=>0)}catch(e){document.body.classList.remove('mo')}
+  const tk=sessionStorage.getItem('dap_tk');sessionStorage.removeItem('dap_tk');bao('');if(tk){$('#tk').value=tk;bao('Trang vừa có bản mới. Hãy gõ lại mật khẩu.',1);$('#mk').focus()}else $('#tk').focus();
+  docKhoa().catch(()=>0);addEventListener('visibilitychange',()=>{if(!document.hidden&&!document.body.classList.contains('mo')&&Date.now()-hoi>6e4)docKhoa().catch(()=>0)})})()})();
+</script></body></html>
